@@ -14,8 +14,31 @@ const server = http.createServer(app);
 
 // CORS configuration
 const corsOptions = {
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  origin: function (origin, callback) {
+    const allowedOrigins = [
+      'http://localhost:3000',
+      process.env.CLIENT_URL,
+      process.env.CLIENT_URL?.replace(/\/$/, ''), // Remove trailing slash
+      'https://team-chat-app-eevd.vercel.app',
+      'https://team-chat-app-rouge.vercel.app',
+    ].filter(Boolean);
+
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.some(allowed => 
+      origin === allowed || 
+      origin === allowed + '/' || 
+      allowed === origin + '/'
+    )) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 };
 
 app.use(cors(corsOptions));
@@ -36,7 +59,31 @@ app.get('/api/health', (req, res) => {
 
 // Initialize Socket.io
 const io = new Server(server, {
-  cors: corsOptions,
+  cors: {
+    origin: function (origin, callback) {
+      const allowedOrigins = [
+        'http://localhost:3000',
+        process.env.CLIENT_URL,
+        process.env.CLIENT_URL?.replace(/\/$/, ''),
+        'https://team-chat-app-eevd.vercel.app',
+        'https://team-chat-app-rouge.vercel.app',
+      ].filter(Boolean);
+
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.some(allowed => 
+        origin === allowed || 
+        origin === allowed + '/' || 
+        allowed === origin + '/'
+      )) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST'],
+  },
   pingTimeout: 60000,
   pingInterval: 25000,
 });
